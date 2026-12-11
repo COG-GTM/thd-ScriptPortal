@@ -48,6 +48,7 @@ func main() {
 	if err := auth.Configure(os.Getenv(auth.UsersEnvVar)); err != nil {
 		log.Fatalf("refusing to start without authentication: %s", err)
 	}
+	os.Unsetenv(auth.UsersEnvVar)
 	if os.Geteuid() == 0 {
 		fmt.Println("warning: ScriptPortal is running as root, script execution is disabled until it runs as an unprivileged user")
 	}
