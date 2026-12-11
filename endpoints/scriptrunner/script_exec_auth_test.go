@@ -123,3 +123,29 @@ func TestScriptExecRunsForAllowedUser(t *testing.T) {
 	postScript("marker", "alice", "alice-test-pw")
 	assertScriptRan(t, marker, true)
 }
+
+func TestScriptExecRejectsCrossOriginPost(t *testing.T) {
+	marker := setupMarkerScript(t, []string{"alice"})
+	for _, origin := range []string{"https://attacker.example", "null"} {
+		r := httptest.NewRequest("POST", "/script/marker", strings.NewReader("outputFileName=out"))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		r.Header.Set("Origin", origin)
+		r.SetBasicAuth("alice", "alice-test-pw")
+		w := httptest.NewRecorder()
+		ScriptMaster(w, r)
+		if w.Code != http.StatusForbidden {
+			t.Errorf("origin %q: status = %d, want %d", origin, w.Code, http.StatusForbidden)
+		}
+	}
+	assertScriptRan(t, marker, false)
+}
+
+func TestScriptExecAllowsSameOriginPost(t *testing.T) {
+	marker := setupMarkerScript(t, []string{"alice"})
+	r := httptest.NewRequest("POST", "/script/marker", strings.NewReader("outputFileName=out"))
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	r.Header.Set("Origin", "http://"+r.Host)
+	r.SetBasicAuth("alice", "alice-test-pw")
+	ScriptMaster(httptest.NewRecorder(), r)
+	assertScriptRan(t, marker, true)
+}
