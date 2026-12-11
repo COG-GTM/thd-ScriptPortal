@@ -38,6 +38,7 @@ func HandleSocketRequest(w http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		fmt.Println(err)
+		return
 	}
 	uuid := httpHelpers.GetRelativePath("status", r.URL.Path)
 	if sockets == nil {

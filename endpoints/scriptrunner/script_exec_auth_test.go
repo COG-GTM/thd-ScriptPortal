@@ -189,3 +189,16 @@ func TestScriptSearchOnlyListsScriptsTheUserMayRun(t *testing.T) {
 		t.Errorf("search response exposes allowedUsers: %s", body)
 	}
 }
+
+func TestRejectedStatusSocketIsNotRegistered(t *testing.T) {
+	r := httptest.NewRequest("GET", "/status/rejected-run", nil)
+	r.Header.Set("Connection", "upgrade")
+	r.Header.Set("Upgrade", "websocket")
+	r.Header.Set("Sec-Websocket-Version", "13")
+	r.Header.Set("Sec-Websocket-Key", "dGhlIHNhbXBsZSBub25jZQ==")
+	r.Header.Set("Sec-Fetch-Site", "cross-site")
+	HandleSocketRequest(httptest.NewRecorder(), r)
+	if _, ok := sockets["rejected-run"]; ok {
+		t.Fatal("rejected status socket was registered for the run")
+	}
+}
