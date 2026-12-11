@@ -101,12 +101,8 @@ func ScriptMaster(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	targetScript := selectScript(httpHelpers.GetRelativePath("script", r.URL.Path), configuredScripts)
-	if targetScript.Name == "" {
+	if targetScript.Name == "" || !targetScript.allows(user) {
 		w.WriteHeader(http.StatusNotFound)
-		return
-	}
-	if !targetScript.allows(user) {
-		http.Error(w, "you are not allowed to run this script", http.StatusForbidden)
 		return
 	}
 	if r.Method == "POST" && !sameOriginRequest(r) {

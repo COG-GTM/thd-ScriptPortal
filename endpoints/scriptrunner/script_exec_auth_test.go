@@ -74,8 +74,8 @@ func TestScriptExecRejectsWrongPassword(t *testing.T) {
 func TestScriptExecRejectsUserNotAllowedForScript(t *testing.T) {
 	marker := setupMarkerScript(t, []string{"alice"})
 	w := postScript("marker", "bob", "bob-test-pw")
-	if w.Code != http.StatusForbidden {
-		t.Errorf("status = %d, want %d", w.Code, http.StatusForbidden)
+	if w.Code != http.StatusNotFound {
+		t.Errorf("status = %d, want %d", w.Code, http.StatusNotFound)
 	}
 	assertScriptRan(t, marker, false)
 }
@@ -83,8 +83,8 @@ func TestScriptExecRejectsUserNotAllowedForScript(t *testing.T) {
 func TestScriptExecDeniesEveryoneWhenNoUsersAllowed(t *testing.T) {
 	marker := setupMarkerScript(t, nil)
 	w := postScript("marker", "alice", "alice-test-pw")
-	if w.Code != http.StatusForbidden {
-		t.Errorf("status = %d, want %d", w.Code, http.StatusForbidden)
+	if w.Code != http.StatusNotFound {
+		t.Errorf("status = %d, want %d", w.Code, http.StatusNotFound)
 	}
 	assertScriptRan(t, marker, false)
 }
@@ -95,8 +95,8 @@ func TestScriptExecGetFormRequiresAuthorization(t *testing.T) {
 	r.SetBasicAuth("bob", "bob-test-pw")
 	w := httptest.NewRecorder()
 	ScriptMaster(w, r)
-	if w.Code != http.StatusForbidden {
-		t.Errorf("status = %d, want %d", w.Code, http.StatusForbidden)
+	if w.Code != http.StatusNotFound {
+		t.Errorf("status = %d, want %d", w.Code, http.StatusNotFound)
 	}
 }
 
