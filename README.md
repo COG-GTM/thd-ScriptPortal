@@ -13,8 +13,15 @@ In addition, the data flow of the application allows for users to see what's hap
 1. clone the repo (preferably using go get)
 2. cd to the repo
 3. run the docker build command ```docker build -t scriptportal .```
-4. run the container and bind port 80 on local to the container ```docker run -p80:80 scriptportal```
-5. connect to [localhost](http://localhost) from your web browser
+4. run the container and bind port 80 on local to the container's port 8080, giving it the credentials of the portal's users ```docker run -p80:8080 -e SCRIPTPORTAL_USERS='alice:<password>' scriptportal```
+5. connect to [localhost](http://localhost) from your web browser and sign in
+
+## Authentication and authorization
+Every page requires HTTP basic auth. Users are defined in the `SCRIPTPORTAL_USERS` environment variable as comma separated `user:password` pairs, and the portal refuses to start without at least one. Basic auth sends the password with every request, so serve the portal over TLS (e.g. behind a TLS terminating reverse proxy).
+
+A script can only be run by the users in its `allowedUsers` list; `"*"` allows every authenticated user and a script without `allowedUsers` can't be run by anyone.
+
+Scripts are not run while the portal runs as root. The Docker image runs it as the unprivileged `scriptportal` user.
 
 ## Script Configuration:
 The format is defined by the following go code, encoded according to encoding/json standards. 
@@ -28,6 +35,7 @@ type script struct {
         Description    string // to be shown to the user. Usually gives a short explanation of the inputs and outputs and why you may wish to run the script
         FileExtension  string // the file extension of the output file. There to set the mime type of the response. 
         FileUpload     string // present if there is a file 
+        AllowedUsers   []string // users allowed to run the script, "*" allows every authenticated user. Nobody may run the script when it is empty
 	OutputType     string // either "stdout" or "file" depending on if the program writes to standard output(prefered) or in a file format that cannot be expressed via stdout
         CmdLineFlags   []flag //defined below
         CmdLineOptions []option //defined below

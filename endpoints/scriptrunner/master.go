@@ -15,9 +15,12 @@ import (
 	"runtime"
 	"time"
 
+	"github.com/homedepot/ScriptPortal/endpoints/auth"
 	"github.com/homedepot/ScriptPortal/endpoints/httpHelpers"
 	"github.com/homedepot/ScriptPortal/globals"
 )
+
+var currentEUID = os.Geteuid
 
 var singleScriptTemplate string = globals.TemplatePath + "inputform.html"
 
@@ -39,10 +42,12 @@ func setNoCacheHeaders(w http.ResponseWriter) {
 	w.Header().Set("Cache-Control", "post-check=0, pre-check=0")
 }
 
-func setupAndRunScript(w http.ResponseWriter, r *http.Request) {
-	scriptList := configuredScripts
-	scriptName := httpHelpers.GetRelativePath("script", r.URL.Path)
-	targetScript := selectScript(scriptName, scriptList)
+func setupAndRunScript(w http.ResponseWriter, r *http.Request, targetScript script) {
+	if currentEUID() == 0 {
+		fmt.Fprintln(os.Stderr, "refusing to run scripts as root; run ScriptPortal as an unprivileged user")
+		http.Error(w, "script execution is disabled while the portal runs as root", http.StatusInternalServerError)
+		return
+	}
 	setNoCacheHeaders(w)
 	outputFileName := r.PostFormValue("outputFileName")
 	//need a handling of unknown mime types more graceful than just not adding one
@@ -89,15 +94,23 @@ func setupAndRunScript(w http.ResponseWriter, r *http.Request) {
 
 //ScriptMaster generates a scriptPage according to definitions in scriptconfig.json and runs the script given a POST request formatted properly
 func ScriptMaster(w http.ResponseWriter, r *http.Request) {
+	user, ok := auth.Authenticate(r)
+	if !ok {
+		w.Header().Set("WWW-Authenticate", `Basic realm="ScriptPortal"`)
+		http.Error(w, "authentication required", http.StatusUnauthorized)
+		return
+	}
+	targetScript := selectScript(httpHelpers.GetRelativePath("script", r.URL.Path), configuredScripts)
+	if targetScript.Name == "" {
+		w.WriteHeader(http.StatusNotFound)
+		return
+	}
+	if !targetScript.allows(user) {
+		http.Error(w, "you are not allowed to run this script", http.StatusForbidden)
+		return
+	}
 	switch r.Method {
 	case "GET":
-		scriptList := configuredScripts
-		scriptName := httpHelpers.GetRelativePath("script", r.URL.Path)
-		targetScript := selectScript(scriptName, scriptList)
-		if targetScript.Name == "" {
-			w.WriteHeader(http.StatusNotFound)
-			return
-		}
 		targetScript.UUID = genUUID()
 		templhtml, err := ioutil.ReadFile(globals.TemplatePath + "inputform.html")
 		if err != nil {
@@ -105,7 +118,7 @@ func ScriptMaster(w http.ResponseWriter, r *http.Request) {
 		}
 		httpHelpers.AddContentToPage(w, string(templhtml), targetScript)
 	case "POST":
-		setupAndRunScript(w, r)
+		setupAndRunScript(w, r, targetScript)
 
 	default:
 		w.WriteHeader(403)

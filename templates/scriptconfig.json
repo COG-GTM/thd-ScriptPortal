@@ -4,6 +4,7 @@
 			"interpreter":"python",	
 			"filePath":"testScripts/fileEcho.py",
 			"stdin":"false",
+			"allowedUsers":["*"],
 			"outputType":"stdout",
 			"fileExtension":".csv",
 			"description":"This is a test script used to test various features of the portal. ",
@@ -14,6 +15,7 @@
 			"interpreter":"python",	
 			"filePath":"testScripts/inputEcho.py",
 			"stdin":"true",
+			"allowedUsers":["*"],
 			"outputType":"stdout",
 			"fileExtension":".txt",
 			"description":"This is a test script that acts as an echo based on stdin",
@@ -24,6 +26,7 @@
 			"interpreter":"python",	
 			"filePath":"testScripts/flagTest.py",
 			"stdin":"false",
+			"allowedUsers":["*"],
 			"CmdLineOptions":[
 				{	
 					"name":"Option 1",

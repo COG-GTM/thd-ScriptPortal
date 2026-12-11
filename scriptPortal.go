@@ -4,9 +4,12 @@ import (
 	"flag"
 	"fmt"
 	"io/ioutil"
+	"log"
 	"net/http"
+	"os"
 	"plugin"
 
+	"github.com/homedepot/ScriptPortal/endpoints/auth"
 	"github.com/homedepot/ScriptPortal/endpoints/httpHelpers"
 	"github.com/homedepot/ScriptPortal/endpoints/scriptrunner"
 	"github.com/homedepot/ScriptPortal/globals"
@@ -42,6 +45,12 @@ func generateHandleFunc(targetFunc func(http.ResponseWriter, *http.Request, chan
 }
 
 func main() {
+	if err := auth.Configure(os.Getenv(auth.UsersEnvVar)); err != nil {
+		log.Fatalf("refusing to start without authentication: %s", err)
+	}
+	if os.Geteuid() == 0 {
+		fmt.Println("warning: ScriptPortal is running as root, script execution is disabled until it runs as an unprivileged user")
+	}
 	err := scriptrunner.Init(globals.ScriptConfigPath)
 	if err != nil {
 		fmt.Printf("Error: %s", err)
@@ -55,28 +64,28 @@ func main() {
 	for _, pluginPath := range plugins {
 		plug, err := plugin.Open(pluginDirPath + "/" + pluginPath)
 		if err != nil {
-			fmt.Println("error loading Plugin: %s, %s", pluginDirPath, err)
+			fmt.Printf("error loading Plugin: %s, %s\n", pluginDirPath, err)
 		}
 		handlefunc, err := plug.Lookup("HandleRequest")
 		if err != nil {
-			fmt.Println("error loading symbol HandleRequest: %s, %s", pluginDirPath, err)
+			fmt.Printf("error loading symbol HandleRequest: %s, %s\n", pluginDirPath, err)
 		}
 		NameFunc, err := plug.Lookup("Name")
 		if err != nil {
-			fmt.Println("error loading symbol Name: %s, %s", pluginDirPath, err)
+			fmt.Printf("error loading symbol Name: %s, %s\n", pluginDirPath, err)
 		}
 		PathFunc, err := plug.Lookup("Path")
 		if err != nil {
-			fmt.Println("error loading Symbol Path: %s, %s", pluginDirPath, err)
+			fmt.Printf("error loading Symbol Path: %s, %s\n", pluginDirPath, err)
 		}
 		httpHelpers.Navs = append(httpHelpers.Navs, httpHelpers.TopBarInfo{NameFunc.(func() string)(), PathFunc.(func() string)()})
 		//Have fun parsing this one!
-		http.HandleFunc(PathFunc.(func() string)(), generateHandleFunc(handlefunc.(func(http.ResponseWriter, *http.Request, chan []byte))))
+		http.HandleFunc(PathFunc.(func() string)(), auth.Require(generateHandleFunc(handlefunc.(func(http.ResponseWriter, *http.Request, chan []byte)))))
 	}
-	http.HandleFunc("/", scriptrunner.ScriptIndex)
-	http.HandleFunc("/script/", scriptrunner.ScriptMaster)
-	http.HandleFunc("/status/", scriptrunner.HandleSocketRequest)
-	http.HandleFunc("/search/", scriptrunner.ScriptSearch)
+	http.HandleFunc("/", auth.Require(scriptrunner.ScriptIndex))
+	http.HandleFunc("/script/", auth.Require(scriptrunner.ScriptMaster))
+	http.HandleFunc("/status/", auth.Require(scriptrunner.HandleSocketRequest))
+	http.HandleFunc("/search/", auth.Require(scriptrunner.ScriptSearch))
 	fmt.Printf("Script Portal is running on port %d\n", port)
 	err = http.ListenAndServe(fmt.Sprintf(":%d", port), nil)
 	if err != nil {

@@ -12,6 +12,7 @@ type script struct {
 	FileExtension  string
 	UUID           string //this is not for the configuration. this is generated as it is sent to the client to keep track of which output stream goes to who.
 	FileUpload     string
+	AllowedUsers   []string //users allowed to run the script, "*" allows every authenticated user. Nobody may run it when empty.
 	CmdLineFlags   []flag
 	CmdLineOptions []option
 }

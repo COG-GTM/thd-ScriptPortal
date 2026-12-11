@@ -37,6 +37,15 @@ func selectScript(targetName string, list []script) (ret script) {
 	return
 }
 
+func (target script) allows(user string) bool {
+	for _, allowed := range target.AllowedUsers {
+		if allowed == "*" || allowed == user {
+			return true
+		}
+	}
+	return false
+}
+
 func genUUID() string {
 	b := make([]byte, 16)
 	_, err := rand.Read(b)
