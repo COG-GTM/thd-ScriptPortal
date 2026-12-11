@@ -109,11 +109,9 @@ func ScriptMaster(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "you are not allowed to run this script", http.StatusForbidden)
 		return
 	}
-	if origin := r.Header.Get("Origin"); r.Method == "POST" && origin != "" {
-		if originURL, err := url.Parse(origin); err != nil || originURL.Host != r.Host {
-			http.Error(w, "cross-origin script execution is not allowed", http.StatusForbidden)
-			return
-		}
+	if r.Method == "POST" && !sameOriginRequest(r) {
+		http.Error(w, "cross-origin script execution is not allowed", http.StatusForbidden)
+		return
 	}
 	switch r.Method {
 	case "GET":

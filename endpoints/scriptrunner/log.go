@@ -32,8 +32,7 @@ func (c myConn) Write(message []byte) (n int, err error) {
 
 //HandleSocketRequest handles socket requests..//todo: make a better description
 func HandleSocketRequest(w http.ResponseWriter, r *http.Request) {
-	//todo: make this next line something real
-	upgrader.CheckOrigin = func(r *http.Request) bool { return true }
+	upgrader.CheckOrigin = sameOriginRequest
 	ws, err := upgrader.Upgrade(w, r, nil)
 	var socketContainer = myConn{ws}
 

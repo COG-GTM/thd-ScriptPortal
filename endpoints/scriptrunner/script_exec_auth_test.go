@@ -124,30 +124,51 @@ func TestScriptExecRunsForAllowedUser(t *testing.T) {
 	assertScriptRan(t, marker, true)
 }
 
+func postWithHeaders(headers map[string]string) *httptest.ResponseRecorder {
+	r := httptest.NewRequest("POST", "/script/marker", strings.NewReader("outputFileName=out"))
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	for k, v := range headers {
+		r.Header.Set(k, v)
+	}
+	r.SetBasicAuth("alice", "alice-test-pw")
+	w := httptest.NewRecorder()
+	ScriptMaster(w, r)
+	return w
+}
+
 func TestScriptExecRejectsCrossOriginPost(t *testing.T) {
 	marker := setupMarkerScript(t, []string{"alice"})
-	for _, origin := range []string{"https://attacker.example", "null"} {
-		r := httptest.NewRequest("POST", "/script/marker", strings.NewReader("outputFileName=out"))
-		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		r.Header.Set("Origin", origin)
-		r.SetBasicAuth("alice", "alice-test-pw")
-		w := httptest.NewRecorder()
-		ScriptMaster(w, r)
-		if w.Code != http.StatusForbidden {
-			t.Errorf("origin %q: status = %d, want %d", origin, w.Code, http.StatusForbidden)
+	for _, headers := range []map[string]string{
+		{"Sec-Fetch-Site": "cross-site", "Origin": "https://attacker.example"},
+		{"Sec-Fetch-Site": "same-site", "Origin": "http://example.com"},
+		{"Origin": "https://attacker.example"},
+		{"Origin": "null"},
+	} {
+		if w := postWithHeaders(headers); w.Code != http.StatusForbidden {
+			t.Errorf("headers %v: status = %d, want %d", headers, w.Code, http.StatusForbidden)
 		}
 	}
 	assertScriptRan(t, marker, false)
 }
 
-func TestScriptExecAllowsSameOriginPost(t *testing.T) {
+func TestScriptExecAllowsSameOriginPostBehindProxy(t *testing.T) {
 	marker := setupMarkerScript(t, []string{"alice"})
-	r := httptest.NewRequest("POST", "/script/marker", strings.NewReader("outputFileName=out"))
-	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	r.Header.Set("Origin", "http://"+r.Host)
-	r.SetBasicAuth("alice", "alice-test-pw")
-	ScriptMaster(httptest.NewRecorder(), r)
+	postWithHeaders(map[string]string{"Sec-Fetch-Site": "same-origin", "Origin": "https://portal.public.example"})
 	assertScriptRan(t, marker, true)
+}
+
+func TestScriptExecAllowsSameOriginPostWithoutFetchMetadata(t *testing.T) {
+	marker := setupMarkerScript(t, []string{"alice"})
+	postWithHeaders(map[string]string{"Origin": "http://example.com"})
+	assertScriptRan(t, marker, true)
+}
+
+func TestStatusSocketRejectsCrossSiteUpgrade(t *testing.T) {
+	r := httptest.NewRequest("GET", "/status/some-run", nil)
+	r.Header.Set("Sec-Fetch-Site", "cross-site")
+	if sameOriginRequest(r) {
+		t.Error("cross-site status socket request treated as same-origin")
+	}
 }
 
 func TestScriptSearchOnlyListsScriptsTheUserMayRun(t *testing.T) {

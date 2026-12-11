@@ -9,6 +9,7 @@ import (
 	"log"
 	"mime/multipart"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 
@@ -47,6 +48,22 @@ func (target script) allows(user string) bool {
 		}
 	}
 	return false
+}
+
+// sameOriginRequest reports whether a browser sent r from one of the portal's own pages.
+// Sec-Fetch-Site compares scheme, host and port as the browser sees them, so it also works behind
+// host-rewriting proxies; Origin is the fallback for browsers that don't send it. Non-browser
+// clients send neither and are allowed.
+func sameOriginRequest(r *http.Request) bool {
+	if site := r.Header.Get("Sec-Fetch-Site"); site != "" {
+		return site == "same-origin" || site == "none"
+	}
+	origin := r.Header.Get("Origin")
+	if origin == "" {
+		return true
+	}
+	originURL, err := url.Parse(origin)
+	return err == nil && originURL.Host == r.Host
 }
 
 // scriptsAllowedFor lists the configured scripts the request's authenticated user may run
