@@ -10,12 +10,13 @@ import (
 func ScriptSearch(w http.ResponseWriter, r *http.Request) {
 	r.ParseMultipartForm(32 << 20)
 	searchterm := r.FormValue("searchTerm")
-	scripts := configuredScripts
+	scripts := scriptsAllowedFor(r)
 	var ret []script
 
 	for _, script := range scripts {
 		//I don't know if two strings.contains is faster or if you concat them before the string.contains. I don't much care. In the future I'll probably do a indexof and send back information to highlight the matching substring so whats here right now will be in the trash soon enough.
 		if strings.Contains(strings.ToLower(script.Name+script.Description), strings.ToLower(searchterm)) {
+			script.AllowedUsers = nil
 			ret = append(ret, script)
 		}
 	}

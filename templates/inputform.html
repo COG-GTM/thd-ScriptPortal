@@ -30,11 +30,11 @@
 		var alreadyUsingSocket = false
 		function submitAndStartListening(){
 		alreadyUsingSocket = true
-		let socket = new WebSocket("ws://" + location.host + "/status/{{.UUID}}");
+		let socket = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/status/{{.UUID}}");
 		document.getElementById("form").submit();
 		var statusbox = document.getElementById("status");
 		socket.onmessage = message =>{
-			statusbox.innerHTML = (statusbox.innerHTML + message.data + "<br>");
+			statusbox.append(message.data, document.createElement("br"));
 			statusbox.scrollTop = statusbox.scrollHeight;
 		};
 		socket.onclose = function(event){

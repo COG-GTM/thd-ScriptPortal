@@ -4,12 +4,12 @@ Hacking
 2. Move/symlink any plugin.go files to a directory in the root of the repo called "plugins"
 3. run ./build.sh
 4. run ./install.sh
-5. run ScriptPortal -p [port]
+5. as a non-root user (ScriptPortal refuses to run scripts as root), run SCRIPTPORTAL_USERS='<user>:<password>' ScriptPortal -p [port]
 6. make sure it works
 7. code, rince and repeat
 
 Pull Request Process
-1. Ensure the application builds, passes all tests(running go test from the tests directory), and runs bug-free.
+1. Ensure the application builds, passes all tests (running go test ./... from the root of the repo), and runs bug-free.
 2. Update documentation to include your change (if necessary)
 3. Submit a pull request
 
