@@ -34,7 +34,7 @@
 		document.getElementById("form").submit();
 		var statusbox = document.getElementById("status");
 		socket.onmessage = message =>{
-			statusbox.innerHTML = (statusbox.innerHTML + message.data + "<br>");
+			statusbox.append(message.data, document.createElement("br"));
 			statusbox.scrollTop = statusbox.scrollHeight;
 		};
 		socket.onclose = function(event){
