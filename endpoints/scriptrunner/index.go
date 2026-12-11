@@ -11,7 +11,7 @@ import (
 
 //ScriptIndex generates an index for scripts installed and properly configured in scriptConfig.json
 func ScriptIndex(w http.ResponseWriter, r *http.Request) {
-	scripts := configuredScripts
+	scripts := scriptsAllowedFor(r)
 	templhtml, err := ioutil.ReadFile(globals.TemplatePath + "scriptIndex.html")
 	if err != nil {
 		fmt.Println(err)

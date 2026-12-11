@@ -8,8 +8,11 @@ import (
 	"io/ioutil"
 	"log"
 	"mime/multipart"
+	"net/http"
 	"os"
 	"strings"
+
+	"github.com/homedepot/ScriptPortal/endpoints/auth"
 )
 
 var configuredScripts []script
@@ -44,6 +47,20 @@ func (target script) allows(user string) bool {
 		}
 	}
 	return false
+}
+
+// scriptsAllowedFor lists the configured scripts the request's authenticated user may run
+func scriptsAllowedFor(r *http.Request) (allowed []script) {
+	user, ok := auth.Authenticate(r)
+	if !ok {
+		return nil
+	}
+	for _, target := range configuredScripts {
+		if target.allows(user) {
+			allowed = append(allowed, target)
+		}
+	}
+	return allowed
 }
 
 func genUUID() string {

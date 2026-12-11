@@ -149,3 +149,22 @@ func TestScriptExecAllowsSameOriginPost(t *testing.T) {
 	ScriptMaster(httptest.NewRecorder(), r)
 	assertScriptRan(t, marker, true)
 }
+
+func TestScriptSearchOnlyListsScriptsTheUserMayRun(t *testing.T) {
+	setupMarkerScript(t, nil)
+	configuredScripts = []script{
+		{Name: "alice-only", AllowedUsers: []string{"alice"}},
+		{Name: "everyone", AllowedUsers: []string{"*"}},
+	}
+	r := httptest.NewRequest("GET", "/search/?searchTerm=", nil)
+	r.SetBasicAuth("bob", "bob-test-pw")
+	w := httptest.NewRecorder()
+	ScriptSearch(w, r)
+	body := w.Body.String()
+	if strings.Contains(body, "alice-only") || !strings.Contains(body, "everyone") {
+		t.Errorf("search for bob returned %s, want only the script everyone may run", body)
+	}
+	if strings.Contains(body, `"*"`) {
+		t.Errorf("search response exposes allowedUsers: %s", body)
+	}
+}
