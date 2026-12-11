@@ -4,7 +4,7 @@ Hacking
 2. Move/symlink any plugin.go files to a directory in the root of the repo called "plugins"
 3. run ./build.sh
 4. run ./install.sh
-5. run SCRIPTPORTAL_USERS='<user>:<password>' ScriptPortal -p [port]
+5. as a non-root user (ScriptPortal refuses to run scripts as root), run SCRIPTPORTAL_USERS='<user>:<password>' ScriptPortal -p [port]
 6. make sure it works
 7. code, rince and repeat
 
